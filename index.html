@@ -39,7 +39,7 @@ small.note{font-size:10px;color:var(--muted)}
  <section id="home">
   <div class="stats">
    <div class="stat"><small>Master blok</small><strong>32</strong></div>
-   <div class="stat"><small>Master pemanen</small><strong>31</strong></div>
+   <div class="stat"><small>Master anggota</small><strong>33</strong></div>
    <div class="stat"><small>Belum sinkron</small><strong id="pendingCount">0</strong></div>
   </div>
   <div class="nav">
@@ -49,7 +49,7 @@ small.note{font-size:10px;color:var(--muted)}
    <div class="title">Pilih akun mandor</div>
    <label for="mandor">Mandor bertugas</label>
    <select id="mandor"><option value="Arif Saefullah">Arif Saefullah · Wilayah 1</option><option value="Onang Widodo">Onang Widodo · Wilayah 2</option></select>
-   <div class="muted">Mandor memilih sendiri anggota dari master pemanen OC. Satu pemanen hanya dapat aktif pada satu mandor.</div>
+   <div class="muted">Mandor memilih sendiri anggota PANEN dan RAWAT PRUNING dari master OC. Satu karyawan hanya dapat aktif pada satu mandor.</div>
    <button class="btn" id="setMandor">Gunakan akun ini</button>
   </div>
   <div class="card"><div class="title">Aktivitas hari ini</div><div class="row"><span class="muted">Temuan tersimpan di perangkat</span><b id="todayCount">0</b></div><div class="row" style="margin-top:10px"><span class="muted">Total nilai simulasi</span><b id="todayTotal">Rp0</b></div></div>
@@ -57,11 +57,11 @@ small.note{font-size:10px;color:var(--muted)}
  </section>
  <section id="members" class="hidden">
   <div class="nav"><button data-page="home">Ringkasan</button><button class="active" data-page="members">Anggota</button><button data-page="input">Input temuan</button><button data-page="map">Peta GITA</button><button data-page="reports">Rekap</button></div>
-  <div class="card"><div class="title">Pilih anggota mandor</div><div class="muted" id="memberMandor">Mandor: —</div>
+  <div class="card"><div class="title">Pilih anggota mandor · Panen & Rawat Pruning</div><div class="muted" id="memberMandor">Mandor: —</div>
    <label for="searchMember">Cari nama / NPK</label><input id="searchMember" placeholder="Ketik nama atau NPK...">
    <div id="memberList"></div>
   </div>
-  <div class="card"><div class="row"><div class="title" style="margin:0">Anggota terpilih</div><button class="btn danger" id="resetMembers" style="width:auto;margin:0;padding:8px 10px">Reset semua</button></div><div class="muted" style="margin-top:7px">Gunakan Reset pada nama anggota untuk membatalkan pilihan satu pemanen, atau Reset semua untuk mengosongkan daftar mandor ini.</div><div id="assignedList"></div></div>
+  <div class="card"><div class="row"><div class="title" style="margin:0">Anggota terpilih</div><button class="btn danger" id="resetMembers" style="width:auto;margin:0;padding:8px 10px">Reset semua</button></div><div class="muted" style="margin-top:7px">Gunakan Reset pada nama anggota untuk membatalkan pilihan satu karyawan, atau Reset semua untuk mengosongkan daftar mandor ini.</div><div id="assignedList"></div></div>
  </section>
  <section id="input" class="hidden">
   <div class="nav"><button data-page="home">Ringkasan</button><button data-page="members">Anggota</button><button class="active" data-page="input">Input temuan</button><button data-page="reports">Rekap</button></div>
@@ -119,7 +119,8 @@ small.note{font-size:10px;color:var(--muted)}
 <div id="toast"></div>
 <script>
 const workers = [
-["1057771","AGUS BUDIONO"],["1792221","MUGIANTO"],["1627651","MUHAMAD HARYANTO"],["2105331","DEDI YARDUS LEDI"],["2102211","MUJIONO MARKI"],["2102221","BILI TENA BOLO"],["2239871","BARIJI"],["2113611","BUDI"],["2113621","AHMAD MUNGAFIF"],["2113641","SONIR"],["2113651","MUCHAMAT SOLEH"],["2113661","SARIF HUBAT"],["2140441","MOHAMAD BAGUS SETYAWAN"],["2245821","SETIYO BUDI"],["2269191","IMANUDIN"],["2288581","ARDIYANTO"],["2288591","PARNO"],["2306021","HERIANTO"],["2306031","UDI WALUYO"],["2316061","AGUS PERMANA"],["2321891","ARIF PUJIANTO"],["2326741","SUPARMAN"],["2350311","JAENAL MUTAQIN"],["2349941","LENDANG"],["2350771","ARNOL UMBU PATI"],["2401111","TORIKIN"],["2401121","MUHAMMAD SUPIYANI"],["7166001","PARIN"],["7166011","MISDI RIANTO"],["7386731","NIDA SAPUTRA"],["1751741","WISTAM"]
+["2645181","BENEDIKTUS LESING","PANEN"],["2645191","HENDRIKUS USMAN RUTENG","PANEN"],["2625491","FRANSISKUS KAS","PANEN"],["2621911","SUDARSONO","PANEN"],["2608532","SARIF HUBAT","PANEN"],["2618321","TEODORIKUS NDERAS","PANEN"],["2618351","PONSIANUS JENATU","PANEN"],["2618361","HERIBERTUS SIMUS","PANEN"],["2608491","SELVIANUS HERONI JEHARU","PANEN"],["2539071","AMIR IBROHIM","PANEN"],["2535611","SYAFRUDIN","PANEN"],["2536351","KOWANGID","PANEN"],["2536361","EKO ROHMANTO","PANEN"],["2527061","AVENTUS SUHARI","PANEN"],["2520341","MARDAVIN SATRIA ERDIANSYAH","PANEN"],["2519761","HERIANTO","PANEN"],["2516771","MUHAMAD SOLEHUDIN","PANEN"],["2516781","RUDI SUHADA","PANEN"],["2517401","BARIJI","PANEN"],["2517411","IMAN TAUHID","PANEN"],["2321891","ARIF PUJIANTO","PANEN"],["2306031","UDI WALUYO","PANEN"],["2102211","MUJIONO MARKI","PANEN"],["7166001","PARIN","PANEN"],["1057771","AGUS BUDIONO","PANEN"],
+["2645201","MARTINUS TARSAN","RAWAT PRUNING"],["2645211","ADOLFUS SANDENA","RAWAT PRUNING"],["2627601","UJI SULISTIO","RAWAT PRUNING"],["2618341","ARIFANSIUS NGGAUK","RAWAT PRUNING"],["2608441","ZAINAL ARIFIN","RAWAT PRUNING"],["2530701","KHOLIK RUSDIANTO","RAWAT PRUNING"],["2517391","YOSEP HENDHY SETIAWAN","RAWAT PRUNING"],["1751741","WISTAM","RAWAT PRUNING"]
 ];
 const blocks = ["OC001","OC002","OC003","OC004","OC005","OC006","OC007","OC008","OC009","OC010","OC011","OC012","OC013","OC014","OC015","OC016","OC017","OC018","OC019","OC01A","OC020","OC021","OC022","OC023","OC024","OC025","OC026","OC027","OC028","OC029","OC030","OC10A"];
 const defaultRates={"Buah TBS tinggal":5000,"Brondolan tinggal":3000,"Pelepah sengkleh":1000,"Lainnya":0};
@@ -137,9 +138,9 @@ function owner(npk){return db.assignments[npk]||""}
 function render(){ $("who").textContent=db.mandor; $("mandor").value=db.mandor; $("memberMandor").textContent="Mandor: "+db.mandor;
  $("pendingCount").textContent=db.findings.length; $("todayCount").textContent=db.findings.length; $("todayTotal").textContent=rupiah(db.findings.reduce((a,x)=>a+x.amount,0));
  renderMembers(); renderWorkers(); renderReports(); }
-function renderMembers(){const q=$("searchMember").value.toLowerCase();$("memberList").innerHTML="";workers.filter(w=>(w[0]+" "+w[1]).toLowerCase().includes(q)).forEach(w=>{const own=owner(w[0]);const el=document.createElement("div");el.className="person";el.innerHTML=`<div><b>${w[1]}</b><small>NPK ${w[0]}</small></div><div></div>`;const right=el.lastChild;if(own===db.mandor){const b=document.createElement("button");b.className="btn secondary";b.style.cssText="width:auto;margin:0;padding:8px 10px";b.textContent="Reset";b.className="btn danger";b.onclick=()=>{if(confirm("Reset pilihan "+w[1]+" dari "+db.mandor+"?")){delete db.assignments[w[0]];persist();render();toast("Anggota dilepas dari mandor")}};right.append(b)}else if(own){const t=document.createElement("span");t.className="tag amber";t.textContent="Mandor lain";right.append(t)}else{const b=document.createElement("button");b.className="btn";b.style.cssText="width:auto;margin:0;padding:8px 10px";b.textContent="Pilih";b.onclick=()=>{db.assignments[w[0]]=db.mandor;persist();render();toast("Anggota ditambahkan")};right.append(b)}$("memberList").append(el)});
- const a=assigned();$("assignedList").innerHTML=a.length?"":'<div class="empty">Belum ada anggota dipilih.</div>';a.forEach(w=>{const el=document.createElement("div");el.className="person";el.innerHTML=`<div><b>${w[1]}</b><small>NPK ${w[0]}</small></div><span class="tag">Aktif</span>`;$("assignedList").append(el)})}
-function renderWorkers(){const s=$("worker");if(!s)return;const a=assigned();s.innerHTML='<option value="">Pilih pemanen anggota mandor</option>'+a.map(w=>`<option value="${w[0]}">${w[1]} · ${w[0]}</option>`).join("");$("block").innerHTML=blocks.map(b=>`<option>${b}</option>`).join("");}
+function renderMembers(){const q=$("searchMember").value.toLowerCase();$("memberList").innerHTML="";workers.filter(w=>(w[0]+" "+w[1]+" "+w[2]).toLowerCase().includes(q)).forEach(w=>{const own=owner(w[0]);const el=document.createElement("div");el.className="person";el.innerHTML=`<div><b>${w[1]}</b><small>NPK ${w[0]} · ${w[2]}</small></div><div></div>`;const right=el.lastChild;if(own===db.mandor){const b=document.createElement("button");b.style.cssText="width:auto;margin:0;padding:8px 10px";b.textContent="Reset";b.className="btn danger";b.onclick=()=>{if(confirm("Reset pilihan "+w[1]+" dari "+db.mandor+"?")){delete db.assignments[w[0]];persist();render();toast("Anggota dilepas dari mandor")}};right.append(b)}else if(own){const t=document.createElement("span");t.className="tag amber";t.textContent="Mandor lain";right.append(t)}else{const b=document.createElement("button");b.className="btn";b.style.cssText="width:auto;margin:0;padding:8px 10px";b.textContent="Pilih";b.onclick=()=>{db.assignments[w[0]]=db.mandor;persist();render();toast("Anggota ditambahkan")};right.append(b)}$("memberList").append(el)});
+ const a=assigned();$("assignedList").innerHTML=a.length?"":'<div class="empty">Belum ada anggota dipilih.</div>';a.forEach(w=>{const el=document.createElement("div");el.className="person";el.innerHTML=`<div><b>${w[1]}</b><small>NPK ${w[0]} · ${w[2]}</small></div><span class="tag">Aktif</span>`;$("assignedList").append(el)})}
+function renderWorkers(){const s=$("worker");if(!s)return;const a=assigned().filter(w=>w[2]==="PANEN");s.innerHTML='<option value="">Pilih pemanen anggota mandor</option>'+a.map(w=>`<option value="${w[0]}">${w[1]} · ${w[0]}</option>`).join("");$("block").innerHTML=blocks.map(b=>`<option>${b}</option>`).join("");}
 function renderReports(){const arr=db.findings.slice().sort((a,b)=>b.created-a.created);$("reportList").innerHTML=arr.length?"":'<div class="empty">Belum ada temuan tersimpan.</div>';arr.forEach(x=>{const w=workers.find(z=>z[0]===x.npk)||[x.npk,x.worker];const el=document.createElement("div");el.className="person";el.innerHTML=`<div><b>${w[1]} · ${x.block}</b><small>${x.date} · ${x.kind} × ${x.qty} · ${x.mandor}</small></div><div style="text-align:right"><b>${rupiah(x.amount)}</b><small>${x.gps?"GPS ada":"Tanpa GPS"}</small></div>`;$("reportList").append(el)});$("reportTotal").textContent=rupiah(arr.reduce((a,x)=>a+x.amount,0))}
 function page(id){document.querySelectorAll("main>section").forEach(s=>s.classList.toggle("hidden",s.id!==id));document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===id));if(id==="input")renderWorkers();if(id==="members")renderMembers()}
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>page(b.dataset.page)));
