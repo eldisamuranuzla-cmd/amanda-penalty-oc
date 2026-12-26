@@ -150,7 +150,7 @@ $("kind").onchange=()=>{$("rate").value=db.rates[$("kind").value]??0;estimate()}
 function estimate(){$("estimate").textContent=rupiah((Number($("qty").value)||0)*(Number($("rate").value)||0))}
 $("qty").oninput=$("rate").oninput=estimate;
 $("saveRates").onclick=()=>{db.rates={"Buah TBS tinggal":+$("rateFruit").value||0,"Brondolan tinggal":+$("rateLoose").value||0,"Pelepah sengkleh":+$("rateFrond").value||0,"Lainnya":+$("rateOther").value||0};persist();$("rate").value=db.rates[$("kind").value]||0;estimate();toast("Tarif disimpan")};
-$("gps").onclick=()=>{if(!navigator.geolocation){toast("GPS tidak didukung browser");return}toast("Meminta lokasi...");navigator.geolocation.getCurrentPosition(p=>{db.gps={lat:p.coords.latitude,lon:p.coords.longitude,accuracy:p.coords.accuracy};$("gpsText").textContent=`GPS: ${db.gps.lat.toFixed(6)}, ${db.gps.lon.toFixed(6)} · akurasi ±${Math.round(db.gps.accuracy)} m`;toast("GPS berhasil direkam")},e=>toast("GPS gagal: "+e.message),{enableHighAccuracy:true,timeout:12000,maximumAge:0})};
+$("gps").onclick=()=>{if(!navigator.geolocation){toast("GPS tidak didukung browser");return}if(!window.isSecureContext){toast("GPS perlu HTTPS");return}toast("Meminta lokasi...");navigator.geolocation.getCurrentPosition(p=>{db.gps={lat:p.coords.latitude,lon:p.coords.longitude,accuracy:p.coords.accuracy};persist();const b=detectBlock([db.gps.lon,db.gps.lat]);$("gpsText").textContent=`GPS: ${db.gps.lat.toFixed(6)}, ${db.gps.lon.toFixed(6)} · akurasi ±${Math.round(db.gps.accuracy)} m · ${b||"di luar polygon OC"}`;if(b)$("block").value=b;page("map");drawGeo();toast(b?"Peta difokuskan ke "+b:"GPS didapat, tetapi titik berada di luar polygon OC")},e=>toast("GPS gagal: "+e.message),{enableHighAccuracy:true,timeout:20000,maximumAge:0})};
 $("clearGps").onclick=()=>{db.gps=null;$("gpsText").textContent="GPS belum direkam.";toast("GPS dihapus")};
 $("photo").onchange=()=>{const f=$("photo").files[0];if(!f){db.photoData=null;return}const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const scale=Math.min(1,1200/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*scale);c.height=Math.round(im.height*scale);c.getContext("2d").drawImage(im,0,0,c.width,c.height);db.photoData=c.toDataURL("image/jpeg",.72);toast("Foto bukti siap disimpan")};im.src=rd.result};rd.readAsDataURL(f)};
 $("saveFinding").onclick=()=>{const npk=$("worker").value;if(!npk){toast("Pilih anggota mandor terlebih dahulu");return}const w=workers.find(x=>x[0]===npk);const qty=Math.max(1,Number($("qty").value)||1),rate=Math.max(0,Number($("rate").value)||0);db.findings.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),npk,worker:w[1],mandor:db.mandor,block:(db.gps&&detectBlock([db.gps.lon,db.gps.lat])?detectBlock([db.gps.lon,db.gps.lat]):$("block").value),date:$("date").value||new Date().toISOString().slice(0,10),kind:$("kind").value,qty,rate,amount:qty*rate,remark:$("remark").value,gps:db.gps,photo:db.photoData,created:Date.now(),sync:"LOCAL"});db.gps=null;db.photoData=null;persist();$("remark").value="";$("photo").value="";$("gpsText").textContent="GPS belum direkam.";render();$("rate").value=db.rates[$("kind").value]??0;estimate();toast("Temuan tersimpan offline")};
@@ -167,14 +167,50 @@ function allFeatures(){if(!db.geojson)return[];if(db.geojson.type==="FeatureColl
 function pointInRing(pt,ring){let inside=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const xi=ring[i][0],yi=ring[i][1],xj=ring[j][0],yj=ring[j][1];const intersect=((yi>pt[1])!==(yj>pt[1]))&&(pt[0]<(xj-xi)*(pt[1]-yi)/(yj-yi+1e-20)+xi);if(intersect)inside=!inside}return inside}
 function insideFeature(pt,f){const g=f.geometry;if(!g)return false;const polys=g.type==="Polygon"?[g.coordinates]:g.type==="MultiPolygon"?g.coordinates:[];return polys.some(poly=>pointInRing(pt,poly[0])&&!poly.slice(1).some(r=>pointInRing(pt,r)))}
 function detectBlock(pt){const f=allFeatures().find(f=>insideFeature(pt,f));return f?featureBlock(f):""}
-function drawGeo(){const feats=allFeatures(),box=$("mapCanvas");$("geoCount").textContent=feats.length+" fitur";if(!feats.length){box.innerHTML='<div class="empty">Impor GeoJSON GITA untuk menampilkan polygon OC.</div>';$("geoStatus").textContent="Belum ada polygon yang diimpor.";return}
- let coords=feats.flatMap(getCoords);if(!coords.length){box.innerHTML='<div class="empty">GeoJSON tidak memiliki koordinat polygon yang dikenali.</div>';return}
- const xs=coords.map(c=>c[0]),ys=coords.map(c=>c[1]),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys),pad=24,W=700,H=420,scale=Math.min((W-2*pad)/(maxX-minX||1),(H-2*pad)/(maxY-minY||1));
- const project=c=>[pad+(c[0]-minX)*scale,H-pad-(c[1]-minY)*scale];
+function drawGeo(){
+ const feats=allFeatures(),box=$("mapCanvas");
+ $("geoCount").textContent=feats.length+" fitur";
+ if(!feats.length){box.innerHTML='<div class="empty">Polygon GITA belum tersedia.</div>';$("geoStatus").textContent="Belum ada polygon yang diimpor.";return}
+ const gpsPoint=db.gps?[db.gps.lon,db.gps.lat]:null;
+ const focusFeature=gpsPoint?feats.find(f=>insideFeature(gpsPoint,f)):null;
+ const focusCoords=focusFeature?getCoords(focusFeature):[];
+ let coords=focusCoords.length?focusCoords:feats.flatMap(getCoords);
+ if(!coords.length){box.innerHTML='<div class="empty">GeoJSON tidak memiliki koordinat polygon yang dikenali.</div>';return}
+ let xs=coords.map(p=>p[0]),ys=coords.map(p=>p[1]);
+ let minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
+ if(gpsPoint&&focusFeature){
+   const dx=Math.max((maxX-minX)*.18,.00012),dy=Math.max((maxY-minY)*.18,.00012);
+   minX-=dx;maxX+=dx;minY-=dy;maxY+=dy;
+ }else if(gpsPoint){
+   const dx=Math.max((maxX-minX)*.04,.0005),dy=Math.max((maxY-minY)*.04,.0005);
+   minX=Math.min(minX,gpsPoint[0]-dx);maxX=Math.max(maxX,gpsPoint[0]+dx);
+   minY=Math.min(minY,gpsPoint[1]-dy);maxY=Math.max(maxY,gpsPoint[1]+dy);
+ }
+ const pad=28,W=700,H=420,scale=Math.min((W-2*pad)/(maxX-minX||1),(H-2*pad)/(maxY-minY||1));
+ const project=p=>[pad+(p[0]-minX)*scale,H-pad-(p[1]-minY)*scale];
  let svg=`<svg viewBox="0 0 ${W} ${H}" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><rect width="${W}" height="${H}" fill="#eef4ef"/>`;
- for(const f of feats){const g=f.geometry;if(!g)continue;const polys=g.type==="Polygon"?[g.coordinates]:g.type==="MultiPolygon"?g.coordinates:[];for(const poly of polys){const pts=poly[0].map(project).map(p=>p.join(",")).join(" ");svg+=`<polygon points="${pts}" fill="#62a77a" fill-opacity=".28" stroke="#1b7046" stroke-width="2"/>`;const center=poly[0].reduce((a,c)=>[a[0]+c[0]/poly[0].length,a[1]+c[1]/poly[0].length],[0,0]);const [tx,ty]=project(center);const label=featureBlock(f).replace(/[^A-Z0-9]/g,"").slice(0,10);svg+=`<text x="${tx}" y="${ty}" text-anchor="middle" font-size="11" font-weight="700" fill="#174a30">${label}</text>`}}
- if(db.gps){const [x,y]=project([db.gps.lon,db.gps.lat]);svg+=`<circle cx="${x}" cy="${y}" r="9" fill="#d43d35" stroke="white" stroke-width="3"/><circle cx="${x}" cy="${y}" r="16" fill="none" stroke="#d43d35" stroke-opacity=".5" stroke-width="2"/>`}
- svg+="</svg>";box.innerHTML=svg;$("geoStatus").textContent="Polygon tersimpan lokal · "+feats.length+" fitur";if(db.gps){const b=detectBlock([db.gps.lon,db.gps.lat]);$("detectedBlock").value=b||"Titik GPS di luar polygon yang diimpor";}}
+ for(const f of feats){
+   const g=f.geometry;if(!g)continue;
+   const selected=f===focusFeature;
+   const polys=g.type==="Polygon"?[g.coordinates]:g.type==="MultiPolygon"?g.coordinates:[];
+   for(const poly of polys){
+     const pts=poly[0].map(project).map(p=>p.join(",")).join(" ");
+     svg+=`<polygon points="${pts}" fill="${selected?"#f2b84b":"#62a77a"}" fill-opacity="${selected?".58":".20"}" stroke="${selected?"#c45b16":"#1b7046"}" stroke-width="${selected?"4":"1.5"}"/>`;
+     const center=poly[0].reduce((a,p)=>[a[0]+p[0]/poly[0].length,a[1]+p[1]/poly[0].length],[0,0]);
+     const [tx,ty]=project(center),label=featureBlock(f).replace(/[^A-Z0-9]/g,"").slice(0,10);
+     svg+=`<text x="${tx}" y="${ty}" text-anchor="middle" font-size="${selected?"16":"10"}" font-weight="800" fill="#174a30">${label}</text>`;
+   }
+ }
+ if(gpsPoint){
+   const [x,y]=project(gpsPoint);
+   svg+=`<circle cx="${x}" cy="${y}" r="11" fill="#d43d35" stroke="white" stroke-width="4"/><circle cx="${x}" cy="${y}" r="23" fill="none" stroke="#d43d35" stroke-opacity=".65" stroke-width="3"/><text x="${x+16}" y="${y-15}" font-size="13" font-weight="900" fill="#9f211b">TEMUAN</text>`;
+ }
+ svg+="</svg>";box.innerHTML=svg;
+ const block=focusFeature?featureBlock(focusFeature):"";
+ $("geoStatus").textContent=block?"Fokus otomatis: "+block+" · titik GPS ditandai merah":(gpsPoint?"GPS di luar polygon OC":"Polygon tersimpan lokal · "+feats.length+" fitur");
+ $("detectedBlock").value=block||(gpsPoint?"Titik GPS di luar polygon yang diimpor":"");
+ if(gpsPoint)$("mapGpsText").textContent=`GPS ${gpsPoint[1].toFixed(6)}, ${gpsPoint[0].toFixed(6)} · akurasi ±${Math.round(db.gps.accuracy||0)} m`;
+}
 $("geoFile").onchange=async()=>{const f=$("geoFile").files[0];if(!f)return;try{const g=JSON.parse(await f.text());if(!["FeatureCollection","Feature"].includes(g.type))throw Error("File bukan GeoJSON Feature/FeatureCollection");db.geojson=g;persist();drawGeo();toast("Polygon GITA berhasil dimuat")}catch(e){toast("GeoJSON tidak valid: "+e.message)}};
 $("locateMap").onclick=()=>{if(!navigator.geolocation){toast("Browser tidak mendukung GPS");return}if(!window.isSecureContext){toast("GPS perlu dibuka dari HTTPS atau aplikasi PWA terpasang");return}toast("Mengambil lokasi GPS...");navigator.geolocation.getCurrentPosition(p=>{db.gps={lat:p.coords.latitude,lon:p.coords.longitude,accuracy:p.coords.accuracy};persist();$("mapGpsText").textContent=`GPS ${db.gps.lat.toFixed(6)}, ${db.gps.lon.toFixed(6)} · akurasi ±${Math.round(db.gps.accuracy)} m`;const b=detectBlock([db.gps.lon,db.gps.lat]);$("detectedBlock").value=b||"Titik GPS di luar polygon yang diimpor";drawGeo();toast(b?"Lokasi berada di "+b:"GPS didapat, tetapi titik di luar polygon")},e=>toast("GPS gagal: "+e.message),{enableHighAccuracy:true,timeout:20000,maximumAge:0})};
 $("clearMapGps").onclick=()=>{db.gps=null;persist();$("mapGpsText").textContent="Koordinat GPS belum tersedia.";$("detectedBlock").value="";drawGeo()};
